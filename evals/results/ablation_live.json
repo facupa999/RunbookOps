@@ -1,0 +1,120 @@
+{
+  "kind": "live",
+  "date": "2026-12-30T19:45:45+00:00",
+  "cases": 60,
+  "embeddings": "lmstudio/text-embedding-nomic-embed-text-v1.5",
+  "reranker": "ms-marco-MiniLM-L-12-v2",
+  "queries_without_full_text_match": {
+    "lexical": 5,
+    "semantic": 19,
+    "agentic": 11
+  },
+  "modes": [
+    {
+      "mode": "vector",
+      "cases_evaluated": 60,
+      "context_recall_at_5": 0.9583,
+      "mrr_at_5": 0.9389,
+      "right_document_first": 54,
+      "lexical_recall_at_5": 1.0,
+      "semantic_recall_at_5": 0.9,
+      "p50_latency_ms": 72.28,
+      "p95_latency_ms": 87.93,
+      "misses": [
+        "SEM-05",
+        "SEM-07",
+        "SEM-08",
+        "AGT-19"
+      ]
+    },
+    {
+      "mode": "lexical",
+      "cases_evaluated": 60,
+      "context_recall_at_5": 0.3583,
+      "mrr_at_5": 0.4167,
+      "right_document_first": 25,
+      "lexical_recall_at_5": 0.675,
+      "semantic_recall_at_5": 0.025,
+      "p50_latency_ms": 1.35,
+      "p95_latency_ms": 2.2,
+      "misses": [
+        "LEX-01",
+        "LEX-02",
+        "LEX-07",
+        "LEX-08",
+        "LEX-10",
+        "LEX-11",
+        "LEX-13",
+        "LEX-14",
+        "SEM-01",
+        "SEM-02",
+        "SEM-03",
+        "SEM-04",
+        "SEM-05",
+        "SEM-06",
+        "SEM-07",
+        "SEM-08",
+        "SEM-09",
+        "SEM-10",
+        "SEM-11",
+        "SEM-12",
+        "SEM-13",
+        "SEM-14",
+        "SEM-15",
+        "SEM-16",
+        "SEM-17",
+        "SEM-18",
+        "SEM-19",
+        "SEM-20",
+        "AGT-01",
+        "AGT-02",
+        "AGT-03",
+        "AGT-04",
+        "AGT-05",
+        "AGT-06",
+        "AGT-07",
+        "AGT-11",
+        "AGT-12",
+        "AGT-13",
+        "AGT-15",
+        "AGT-16",
+        "AGT-19",
+        "AGT-20"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "cases_evaluated": 60,
+      "context_recall_at_5": 0.9583,
+      "mrr_at_5": 0.9389,
+      "right_document_first": 54,
+      "lexical_recall_at_5": 1.0,
+      "semantic_recall_at_5": 0.9,
+      "p50_latency_ms": 80.78,
+      "p95_latency_ms": 112.59,
+      "misses": [
+        "SEM-05",
+        "SEM-07",
+        "SEM-08",
+        "AGT-19"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "cases_evaluated": 60,
+      "context_recall_at_5": 0.9667,
+      "mrr_at_5": 0.9917,
+      "right_document_first": 59,
+      "lexical_recall_at_5": 1.0,
+      "semantic_recall_at_5": 0.925,
+      "p50_latency_ms": 715.16,
+      "p95_latency_ms": 1015.79,
+      "misses": [
+        "SEM-05",
+        "SEM-08",
+        "SEM-09",
+        "AGT-19"
+      ]
+    }
+  ]
+}

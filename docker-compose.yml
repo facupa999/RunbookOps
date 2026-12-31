@@ -1,0 +1,116 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: runbookops-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-runbookops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-runbookops_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-runbookops}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-runbookops} -d ${POSTGRES_DB:-runbookops}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  langfuse-db:
+    image: postgres:16-alpine
+    container_name: runbookops-langfuse-db
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: langfuse_dev
+      POSTGRES_DB: langfuse
+    volumes:
+      - langfuse_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langfuse -d langfuse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  langfuse:
+    image: langfuse/langfuse:2
+    container_name: runbookops-langfuse
+    depends_on:
+      langfuse-db:
+        condition: service_healthy
+    ports:
+      - "3001:3000"
+    environment:
+      DATABASE_URL: postgresql://langfuse:langfuse_dev@langfuse-db:5432/langfuse
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:-runbookops-nextauth-secret-change-me}
+      SALT: ${LANGFUSE_SALT:-runbookops-langfuse-salt-change-me}
+      NEXTAUTH_URL: http://localhost:3001
+      TELEMETRY_ENABLED: "false"
+      LANGFUSE_INIT_ORG_ID: runbookops-org
+      LANGFUSE_INIT_ORG_NAME: RunbookOps
+      LANGFUSE_INIT_PROJECT_ID: runbookops-proj
+      LANGFUSE_INIT_PROJECT_NAME: RunbookOps
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-local-dev}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-local-dev}
+      LANGFUSE_INIT_USER_EMAIL: admin@runbookops.local
+      LANGFUSE_INIT_USER_NAME: Admin
+      LANGFUSE_INIT_USER_PASSWORD: runbookops-dev-password
+
+  mcp-server:
+    build:
+      context: .
+      dockerfile: mcp_server/Dockerfile
+    container_name: runbookops-mcp
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8001:8001"
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-runbookops}:${POSTGRES_PASSWORD:-runbookops_dev}@postgres:5432/${POSTGRES_DB:-runbookops}
+      HITL_APPROVAL_SECRET: ${HITL_APPROVAL_SECRET:-change-me-in-prod-super-secret}
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: runbookops-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mcp-server:
+        condition: service_started
+    ports:
+      - "8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      HITL_APPROVAL_SECRET: ${HITL_APPROVAL_SECRET:-change-me-in-prod-super-secret}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-runbookops}:${POSTGRES_PASSWORD:-runbookops_dev}@postgres:5432/${POSTGRES_DB:-runbookops}
+      MCP_SERVER_URL: http://mcp-server:8001/mcp
+      LANGFUSE_HOST: http://langfuse:3000
+      LANGFUSE_PUBLIC_HOST: ${LANGFUSE_PUBLIC_HOST:-http://localhost:3001}
+      # Not read from .env: there it points to localhost, for the scripts that run on the host.
+      LMSTUDIO_BASE_URL: http://host.docker.internal:1234/v1
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8000
+    container_name: runbookops-ui
+    depends_on:
+      api:
+        condition: service_started
+    ports:
+      - "3000:80"
+
+volumes:
+  postgres_data:
+  langfuse_postgres_data:

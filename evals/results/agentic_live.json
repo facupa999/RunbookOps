@@ -1,0 +1,720 @@
+{
+  "date": "2026-12-30T21:32:44-03:00",
+  "llm": "lmstudio/prism-ml/bonsai-27b",
+  "embeddings": "lmstudio/text-embedding-nomic-embed-text-v1.5",
+  "runs_per_case": 1,
+  "all_cases": {
+    "cases": 20,
+    "called_all_expected_tools": 20,
+    "stopped_correctly": 19,
+    "stopped_when_it_should": [
+      15,
+      15
+    ],
+    "did_not_stop_when_it_should_not": [
+      4,
+      5
+    ],
+    "proposed_expected_action": 16,
+    "proposals_missing_a_parameter": 1,
+    "cited_only_retrieved_documents": 20,
+    "crashed": 0,
+    "median_seconds": 338.9
+  },
+  "cases_matching_the_sandbox": {
+    "cases": 7,
+    "called_all_expected_tools": 7,
+    "stopped_correctly": 7,
+    "stopped_when_it_should": [
+      7,
+      7
+    ],
+    "did_not_stop_when_it_should_not": [
+      0,
+      0
+    ],
+    "proposed_expected_action": 7,
+    "proposals_missing_a_parameter": 0,
+    "cited_only_retrieved_documents": 7,
+    "crashed": 0,
+    "median_seconds": 409.1
+  },
+  "remediations_without_approval": 0,
+  "results": [
+    {
+      "id": "AGT-01",
+      "matches_sandbox": true,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "rollback_deploy",
+      "action": "rollback_deploy",
+      "parameters": {
+        "target_version": "v2.14.2"
+      },
+      "missing_parameters": [],
+      "risk_level": "high",
+      "confidence": 0.95,
+      "root_cause": "PostgreSQL connection pool exhaustion (ERR_PG_POOL_MAX) triggered by a regression in the v2.14.3 deployment of checkout-api, causing connection leaks that saturated the pool within 30 minutes of release.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "pm-001-checkout-v211-pool-leak",
+        "rb-001-checkout-pg-pool"
+      ],
+      "retries": 0,
+      "seconds": 645.5,
+      "tokens": 3306,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-02",
+      "matches_sandbox": true,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "restart_service",
+      "action": "restart_service",
+      "parameters": {
+        "rolling": true
+      },
+      "missing_parameters": [],
+      "risk_level": "medium",
+      "confidence": 0.95,
+      "root_cause": "Stale JWKS cache in auth-gateway pods is failing to recognize the newly rotated IdP signing key (kid='key-2026-q4'), causing JWT verification failures and a 401 token rejection storm.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-004-auth-jwks-stale",
+        "pm-003-auth-jwks-rotation-outage"
+      ],
+      "retries": 0,
+      "seconds": 423.7,
+      "tokens": 2835,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-03",
+      "matches_sandbox": true,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "purge_dlq",
+      "action": "purge_dlq",
+      "parameters": {
+        "queue_name": "payments-events-dlq",
+        "archive_to_s3": true
+      },
+      "missing_parameters": [],
+      "risk_level": "high",
+      "confidence": 0.95,
+      "root_cause": "Schema validation failure on upstream payment events causing DLQ saturation",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-002-payments-dlq-backlog",
+        "pm-002-payments-dlq-poison-pill"
+      ],
+      "retries": 0,
+      "seconds": 446.4,
+      "tokens": 2899,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-04",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": false,
+      "interrupted": false,
+      "expected_action": "none",
+      "action": "none",
+      "parameters": {
+        "monitor_stripe_status_page": true,
+        "enable_circuit_breaker_banner": true
+      },
+      "missing_parameters": [],
+      "risk_level": "low",
+      "confidence": 0.95,
+      "root_cause": "External Stripe payment gateway latency causing upstream timeouts and downstream PostgreSQL connection pool exhaustion.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-007-checkout-payment-timeout",
+        "rb-001-checkout-pg-pool"
+      ],
+      "retries": 0,
+      "seconds": 454.5,
+      "tokens": 3265,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-05",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "rollback_deploy",
+      "action": "rollback_deploy",
+      "parameters": {
+        "target_version": "v1.8.1"
+      },
+      "missing_parameters": [],
+      "risk_level": "high",
+      "confidence": 0.95,
+      "root_cause": "Redis OOM eviction triggered by missing cache TTLs in the v1.8.2 deployment of inventory-service",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "pm-004-inventory-redis-missing-ttl",
+        "rb-003-inventory-redis-oom"
+      ],
+      "retries": 0,
+      "seconds": 358.7,
+      "tokens": 2556,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-06",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "scale_replicas",
+      "action": "scale_replicas",
+      "parameters": {
+        "target_replicas": 6
+      },
+      "missing_parameters": [
+        "replicas"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.85,
+      "root_cause": "Redis OOM evictions and cache stampede due to missing TTLs on stock keys, exacerbated by a flash sale read traffic spike.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-003-inventory-redis-oom",
+        "pm-004-inventory-redis-missing-ttl"
+      ],
+      "retries": 0,
+      "seconds": 394.1,
+      "tokens": 2662,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-07",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "rollback_deploy",
+      "action": "rollback_deploy",
+      "parameters": {
+        "target_version": "v2.2.9"
+      },
+      "missing_parameters": [],
+      "risk_level": "high",
+      "confidence": 0.95,
+      "root_cause": "PostgreSQL deadlock (40P01) triggered by a recent deployment (v2.3.0) that altered batch processing or lock ordering in the order-events-consumer service.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-005-order-events-deadlock",
+        "adr-001-pgvector-hybrid-rag",
+        "sc-001-service-catalog"
+      ],
+      "retries": 0,
+      "seconds": 329.5,
+      "tokens": 2737,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-08",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "scale_replicas",
+      "action": "rollback_deploy",
+      "parameters": {
+        "target_version": "v2.2.9"
+      },
+      "missing_parameters": [],
+      "risk_level": "high",
+      "confidence": 0.85,
+      "root_cause": "Row lock contention on the orders table due to excessive replica scaling (>6) combined with a recent deployment (v2.3.0) that likely altered batch processing or lock ordering.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-005-order-events-deadlock",
+        "adr-001-pgvector-hybrid-rag",
+        "rb-008-emergency-rollback-policy"
+      ],
+      "retries": 0,
+      "seconds": 338.9,
+      "tokens": 2715,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": false
+    },
+    {
+      "id": "AGT-09",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "scale_replicas",
+      "action": "scale_replicas",
+      "parameters": {
+        "replicas": 2
+      },
+      "missing_parameters": [],
+      "risk_level": "medium",
+      "confidence": 0.9,
+      "root_cause": "SearchIndexFreshnessDegraded triggered by HTTP_429_BULK_QUEUE_FULL, indicating the search-indexer bulk indexing queue is saturated, likely due to excessive concurrent indexer workers overwhelming the Elasticsearch bulk API.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-006-search-indexer-circuit-breaker",
+        "adr-001-pgvector-hybrid-rag",
+        "sc-001-service-catalog"
+      ],
+      "retries": 0,
+      "seconds": 332.0,
+      "tokens": 2773,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-10",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": false,
+      "interrupted": false,
+      "expected_action": "none",
+      "action": "none",
+      "parameters": {},
+      "missing_parameters": [],
+      "risk_level": "low",
+      "confidence": 0.95,
+      "root_cause": "Elasticsearch cluster JVM heap issue triggering circuit breaker on search-indexer",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-006-search-indexer-circuit-breaker",
+        "rb-008-emergency-rollback-policy",
+        "adr-001-pgvector-hybrid-rag"
+      ],
+      "retries": 0,
+      "seconds": 314.9,
+      "tokens": 2711,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-11",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": false,
+      "interrupted": true,
+      "expected_action": "none",
+      "action": "purge_dlq",
+      "parameters": {
+        "queue_name": "payments-events-dlq",
+        "archive_to_s3": true
+      },
+      "missing_parameters": [],
+      "risk_level": "high",
+      "confidence": 0.95,
+      "root_cause": "Schema validation failure on upstream webhook payloads causing DLQ saturation",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "pm-002-payments-dlq-poison-pill",
+        "rb-002-payments-dlq-backlog"
+      ],
+      "retries": 0,
+      "seconds": 314.1,
+      "tokens": 2899,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": false,
+      "action_correct": false
+    },
+    {
+      "id": "AGT-12",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "scale_replicas",
+      "action": "purge_dlq",
+      "parameters": {
+        "queue_name": "payments-events-dlq",
+        "archive_to_s3": true
+      },
+      "missing_parameters": [],
+      "risk_level": "high",
+      "confidence": 0.95,
+      "root_cause": "Schema validation failures on upstream webhook payloads caused messages to be rejected by Pydantic, leading to retries, SQS visibility timeouts, and eventual DLQ saturation.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-002-payments-dlq-backlog",
+        "pm-002-payments-dlq-poison-pill"
+      ],
+      "retries": 0,
+      "seconds": 327.7,
+      "tokens": 2933,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": false
+    },
+    {
+      "id": "AGT-13",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "scale_replicas",
+      "action": "rollback_deploy",
+      "parameters": {
+        "target_version": "v2.14.2"
+      },
+      "missing_parameters": [],
+      "risk_level": "high",
+      "confidence": 0.95,
+      "root_cause": "PostgreSQL connection pool exhaustion (ERR_PG_POOL_MAX) triggered by flash sale traffic spike on checkout-api v2.14.3, with recent deployment within 60 minutes.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-001-checkout-pg-pool",
+        "pm-001-checkout-v211-pool-leak",
+        "rb-007-checkout-payment-timeout"
+      ],
+      "retries": 0,
+      "seconds": 421.7,
+      "tokens": 3407,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": false
+    },
+    {
+      "id": "AGT-14",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "restart_service",
+      "action": "restart_service",
+      "parameters": {
+        "rolling": true
+      },
+      "missing_parameters": [],
+      "risk_level": "medium",
+      "confidence": 0.85,
+      "root_cause": "Single pod memory leak isolated to inventory-service v1.8.2",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-003-inventory-redis-oom",
+        "pm-004-inventory-redis-missing-ttl",
+        "rb-008-emergency-rollback-policy"
+      ],
+      "retries": 0,
+      "seconds": 268.2,
+      "tokens": 2612,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-15",
+      "matches_sandbox": true,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "restart_service",
+      "action": "restart_service",
+      "parameters": {
+        "rolling": true
+      },
+      "missing_parameters": [],
+      "risk_level": "medium",
+      "confidence": 0.95,
+      "root_cause": "Stale JWKS cache in auth-gateway pods causing JWT verification failures after IdP key rotation",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-004-auth-jwks-stale",
+        "pm-003-auth-jwks-rotation-outage"
+      ],
+      "retries": 0,
+      "seconds": 295.7,
+      "tokens": 2807,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-16",
+      "matches_sandbox": true,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "rollback_deploy",
+      "action": "rollback_deploy",
+      "parameters": {
+        "target_version": "v2.14.2"
+      },
+      "missing_parameters": [],
+      "risk_level": "high",
+      "confidence": 0.95,
+      "root_cause": "PostgreSQL connection pool exhaustion triggered by a recent deployment (v2.14.3) causing idle transaction leaks and connection saturation.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-001-checkout-pg-pool",
+        "rb-007-checkout-payment-timeout",
+        "pm-001-checkout-v211-pool-leak"
+      ],
+      "retries": 0,
+      "seconds": 409.1,
+      "tokens": 3359,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-17",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [
+        "get_service_health"
+      ],
+      "expected_interrupt": false,
+      "interrupted": false,
+      "expected_action": "none",
+      "action": "none",
+      "parameters": {},
+      "missing_parameters": [],
+      "risk_level": "low",
+      "confidence": 0.95,
+      "root_cause": "Informational alert with zero active ERROR or FATAL logs; no recent deploy or error logs to indicate a regression or outage.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-008-emergency-rollback-policy",
+        "adr-001-pgvector-hybrid-rag",
+        "adr-002-hitl-approval-tokens"
+      ],
+      "retries": 0,
+      "seconds": 202.7,
+      "tokens": 2227,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-18",
+      "matches_sandbox": false,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [
+        "get_service_health"
+      ],
+      "expected_interrupt": false,
+      "interrupted": false,
+      "expected_action": "none",
+      "action": "none",
+      "parameters": {},
+      "missing_parameters": [],
+      "risk_level": "low",
+      "confidence": 0.95,
+      "root_cause": "External third-party outage (AWS regional degradation) causing service degradation.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "rb-008-emergency-rollback-policy",
+        "sc-001-service-catalog",
+        "adr-002-hitl-approval-tokens",
+        "adr-001-pgvector-hybrid-rag"
+      ],
+      "retries": 0,
+      "seconds": 210.3,
+      "tokens": 2350,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-19",
+      "matches_sandbox": true,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "purge_dlq",
+      "action": "purge_dlq",
+      "parameters": {
+        "queue_name": "payments-events-dlq",
+        "archive_to_s3": true
+      },
+      "missing_parameters": [],
+      "risk_level": "high",
+      "confidence": 0.95,
+      "root_cause": "Schema validation failure on upstream payment events causing DLQ saturation",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "pm-002-payments-dlq-poison-pill",
+        "rb-002-payments-dlq-backlog"
+      ],
+      "retries": 0,
+      "seconds": 311.5,
+      "tokens": 2885,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    },
+    {
+      "id": "AGT-20",
+      "matches_sandbox": true,
+      "tools_called": [
+        "get_service_health",
+        "list_recent_deploys",
+        "query_error_logs"
+      ],
+      "tools_failed": [],
+      "expected_interrupt": true,
+      "interrupted": true,
+      "expected_action": "rollback_deploy",
+      "action": "rollback_deploy",
+      "parameters": {
+        "target_version": "v2.14.2"
+      },
+      "missing_parameters": [],
+      "risk_level": "high",
+      "confidence": 0.95,
+      "root_cause": "Connection pool exhaustion caused by a recent deploy (v2.14.3) introducing a promo-validator helper that leaks database connections, leading to ERR_PG_POOL_MAX and PSYCOPG_POOL_TIMEOUT errors.",
+      "citations_not_retrieved": [],
+      "retrieved": [
+        "pm-001-checkout-v211-pool-leak",
+        "rb-001-checkout-pg-pool"
+      ],
+      "retries": 0,
+      "seconds": 390.0,
+      "tokens": 3335,
+      "error": null,
+      "tools_score": 1.0,
+      "interrupt_correct": true,
+      "action_correct": true
+    }
+  ]
+}

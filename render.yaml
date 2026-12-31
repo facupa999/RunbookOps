@@ -1,0 +1,80 @@
+# Render Blueprint draft. Never deployed: nothing here applies db/migrations or loads the seed yet.
+# Point LANGFUSE_HOST / LANGFUSE_PUBLIC_HOST to Langfuse Cloud (free tier) for lightweight RAM usage.
+
+services:
+  - type: web
+    name: runbookops-mcp
+    runtime: docker
+    dockerfilePath: ./mcp_server/Dockerfile
+    plan: free
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: runbookops-db
+          property: connectionString
+      - key: HITL_APPROVAL_SECRET
+        generateValue: true
+      - key: MCP_PORT
+        value: "8001"
+
+  - type: web
+    name: runbookops-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: runbookops-db
+          property: connectionString
+      - key: MCP_SERVER_URL
+        value: https://runbookops-mcp.onrender.com/mcp
+      - key: HITL_APPROVAL_SECRET
+        fromService:
+          type: web
+          name: runbookops-mcp
+          envVarKey: HITL_APPROVAL_SECRET
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_MODEL
+        value: gemini-2.5-flash
+      - key: EMBEDDING_PROVIDER
+        value: gemini
+      - key: EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: EMBEDDING_DIM
+        value: "768"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: RERANKER_PROVIDER
+        value: flashrank
+      - key: LANGFUSE_ENABLED
+        value: "true"
+      - key: LANGFUSE_HOST
+        value: https://cloud.langfuse.com
+      - key: LANGFUSE_PUBLIC_HOST
+        value: https://cloud.langfuse.com
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
+        sync: false
+
+  - type: web
+    name: runbookops-ui
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://runbookops-api.onrender.com
+
+databases:
+  - name: runbookops-db
+    plan: free
+    postgresMajorVersion: "16"
