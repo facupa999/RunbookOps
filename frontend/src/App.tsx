@@ -33,7 +33,7 @@ export default function App() {
   const [finalSummary, setFinalSummary] = useState<string | null>(null);
   const [traceUrl, setTraceUrl] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<MetricsPayload>({});
-  const [approverNote, setApproverNote] = useState("Verified evidence in runbook and telemetry.");
+  const [approverNote, setApproverNote] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const pushTimeline = (node: string, message: string) => {
@@ -137,6 +137,7 @@ export default function App() {
     setMetrics({});
     setThreadId(null);
     setApprovalId(null);
+    setApproverNote("");
 
     try {
       await consumeSSE(`${API_BASE}/api/v1/incidents/triage`, {
@@ -154,7 +155,7 @@ export default function App() {
       await consumeSSE(`${API_BASE}/api/v1/incidents/${threadId}/resume`, {
         approval_id: approvalId,
         decision,
-        approver_note: approverNote,
+        approver_note: approverNote.trim() || null,
       });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
