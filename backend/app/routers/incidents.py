@@ -35,6 +35,7 @@ class IncidentStateResponse(BaseModel):
     metrics: dict[str, Any] = {}
     diagnosis: dict[str, Any] | None = None
     proposed_action: dict[str, Any] | None = None
+    approval_id: str | None = None
     human_decision: dict[str, Any] | None = None
     execution_result: dict[str, Any] | None = None
     final_summary: str | None = None
@@ -181,10 +182,16 @@ async def resume_incident_sse(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Incident thread '{thread_id}' is not paused awaiting approval",
         )
+    if decision.approval_id != snapshot.values["approval_id"]:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Incident thread '{thread_id}' has a newer proposal than the one decided on",
+        )
 
-    return EventSourceResponse(
-        _stream_graph_events(graph, Command(resume=decision.model_dump()), thread_id)
-    )
+    # Answer only the interrupt checked above. If a newer proposal replaces it in the meantime,
+    # the graph pauses on that one instead of applying this decision to it.
+    answer = Command(resume={snapshot.interrupts[0].id: decision.model_dump()})
+    return EventSourceResponse(_stream_graph_events(graph, answer, thread_id))
 
 
 @router.get("/{thread_id}/state", response_model=IncidentStateResponse)
@@ -217,6 +224,7 @@ async def get_incident_state(
         metrics=values.get("metrics", {}),
         diagnosis=values.get("diagnosis"),
         proposed_action=values.get("proposed_action"),
+        approval_id=values.get("approval_id"),
         human_decision=values.get("human_decision"),
         execution_result=values.get("execution_result"),
         final_summary=values.get("final_summary"),

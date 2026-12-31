@@ -13,6 +13,7 @@ from contextlib import contextmanager
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from langgraph.types import Command
 
 from backend.app.agent.state import DiagnosisAndPlanOutput
 from backend.app.config import get_settings
@@ -44,6 +45,7 @@ class HashEmbedder:
 class RollbackLLM:
     provider_name = "stub"
     model_name = "stub"
+    target_version = "v2.14.2"
 
     async def generate_structured(self, system_prompt: str, user_prompt: str, schema):
         assert "v2.14.3" in user_prompt, "live MCP telemetry must reach the prompt"
@@ -57,7 +59,7 @@ class RollbackLLM:
             proposed_action=RemediationProposal(
                 action_type="rollback_deploy",
                 service_name="checkout-api",
-                parameters={"target_version": "v2.14.2"},
+                parameters={"target_version": self.target_version},
                 risk_level="high",
                 justification="Matches RB-001 rollback criteria.",
             ),
@@ -127,28 +129,36 @@ def sse_events(response) -> dict[str, dict]:
     return events
 
 
-def triage(client: TestClient) -> str:
+def triage(client: TestClient, **request) -> dict:
+    """Run the alert up to the gate and return the proposal that the operator is shown."""
     assert client.post("/api/v1/documents/ingest").json()["documents_ingested"] == 15
-    events = sse_events(client.post("/api/v1/incidents/triage", json={"alert": ALERT}))
+    request = {"alert": ALERT, **request}
+    events = sse_events(client.post("/api/v1/incidents/triage", json=request))
     assert "approval_required" in events, events
-    return events["started"]["thread_id"]
+    return events["approval_required"]
 
 
-def decide(client: TestClient, thread_id: str, **decision) -> dict[str, dict]:
-    return sse_events(client.post(f"/api/v1/incidents/{thread_id}/resume", json=decision))
+def resume(client: TestClient, shown: dict, **decision):
+    body = {"approval_id": shown["approval_id"], **decision}
+    return client.post(f"/api/v1/incidents/{shown['thread_id']}/resume", json=body)
+
+
+def decide(client: TestClient, shown: dict, **decision) -> dict[str, dict]:
+    return sse_events(resume(client, shown, **decision))
 
 
 def test_approval_survives_an_api_restart_and_is_audited(incident: Incident):
     with incident.api() as client:
-        thread_id = triage(client)
+        shown = triage(client)
         assert incident.version() == "v2.14.3"
         assert incident.audit_rows() == []
 
     with incident.api() as client:
-        state = client.get(f"/api/v1/incidents/{thread_id}/state")
+        state = client.get(f"/api/v1/incidents/{shown['thread_id']}/state")
         assert state.status_code == 200, state.text
         assert state.json()["status"] == "awaiting_approval"
-        events = decide(client, thread_id, decision="approved", approver_note="pool leak")
+        assert state.json()["approval_id"] == shown["approval_id"]
+        events = decide(client, shown, decision="approved", approver_note="pool leak")
 
     assert events["completed"]["execution_result"]["status"] == "executed"
     assert incident.version() == "v2.14.2"
@@ -167,11 +177,10 @@ def test_rejection_changes_nothing(incident: Incident):
 def test_reused_thread_does_not_report_the_previous_remediation(incident: Incident):
     """A rejected proposal must not be reported as executed because an older one was."""
     with incident.api() as client:
-        thread_id = triage(client)
-        decide(client, thread_id, decision="approved")
-        same_thread = {"alert": ALERT, "thread_id": thread_id}
-        client.post("/api/v1/incidents/triage", json=same_thread)
-        events = decide(client, thread_id, decision="rejected")
+        first = triage(client)
+        decide(client, first, decision="approved")
+        second = triage(client, thread_id=first["thread_id"])
+        events = decide(client, second, decision="rejected")
 
     assert "Rejected by human operator" in events["completed"]["final_summary"]
     assert events["completed"]["execution_result"] is None
@@ -184,6 +193,44 @@ def test_edited_parameters_are_what_gets_executed(incident: Incident):
 
     assert incident.version() == "v2.14.1"
     assert incident.audit_rows() == [("edited", edited, None)]
+
+
+def test_approval_does_not_carry_over_to_a_newer_proposal(incident: Incident, monkeypatch):
+    """The incident may be triaged again while the operator still looks at the first proposal."""
+    with incident.api() as client:
+        shown = triage(client)
+        monkeypatch.setattr(RollbackLLM, "target_version", "v2.14.1")
+        newer = triage(client, thread_id=shown["thread_id"])
+
+        late = resume(client, shown, decision="approved")
+        assert incident.version() == "v2.14.3", "executed a proposal that nobody approved"
+        assert late.status_code == 409
+
+        decide(client, newer, decision="approved")
+    assert incident.version() == "v2.14.1"
+
+
+def test_proposal_replaced_while_its_approval_is_being_handled(incident: Incident, monkeypatch):
+    """Same as above, but the newer proposal arrives after the API checked the decision."""
+    real_stream = incidents._stream_graph_events
+
+    async def triage_again_first(graph, payload, thread_id):
+        if isinstance(payload, Command):
+            RollbackLLM.target_version = "v2.14.1"
+            again = {"thread_id": thread_id, "alert": ALERT}
+            async for _ in real_stream(graph, again, thread_id):
+                pass
+        async for event in real_stream(graph, payload, thread_id):
+            yield event
+
+    monkeypatch.setattr(RollbackLLM, "target_version", "v2.14.2")
+    monkeypatch.setattr(incidents, "_stream_graph_events", triage_again_first)
+    with incident.api() as client:
+        events = decide(client, triage(client), decision="approved")
+
+    assert incident.version() == "v2.14.3", "executed a proposal that nobody approved"
+    newer = events["approval_required"]["proposed_action"]
+    assert newer["parameters"] == {"target_version": "v2.14.1"}
 
 
 def test_token_does_not_authorize_other_parameters(incident: Incident, monkeypatch):
@@ -236,8 +283,8 @@ def test_concurrent_replays_execute_once(incident: Incident, monkeypatch):
 def test_approving_twice_at_once_executes_once(incident: Incident):
     """A double click, or two operators, must not turn one proposal into two remediations."""
     with incident.api() as client, ThreadPoolExecutor(2) as pool:
-        thread_id = triage(client)
-        list(pool.map(lambda _: decide(client, thread_id, decision="approved"), range(2)))
+        shown = triage(client)
+        list(pool.map(lambda _: resume(client, shown, decision="approved"), range(2)))
 
     assert len(incident.audit_rows()) == 1
 
@@ -249,12 +296,11 @@ def test_rejecting_after_a_failed_execution_does_not_execute(incident: Incident,
         raise ConnectionError("MCP server unreachable")
 
     with incident.api() as client:
-        thread_id = triage(client)
+        shown = triage(client)
         monkeypatch.setattr(incidents.RunbookOpsMCPClient, "execute_remediation", mcp_is_down)
-        assert "error" in decide(client, thread_id, decision="approved")
+        assert "error" in decide(client, shown, decision="approved")
         monkeypatch.setattr(incidents.RunbookOpsMCPClient, "execute_remediation", real_execute)
-        late = client.post(f"/api/v1/incidents/{thread_id}/resume", json={"decision": "rejected"})
-        assert late.status_code == 409
+        assert resume(client, shown, decision="rejected").status_code == 409
 
     assert incident.version() == "v2.14.3"
     assert incident.audit_rows() == []

@@ -225,7 +225,11 @@ def test_sse_triage_interrupt_and_approve_flow(monkeypatch):
         # 3. Resume with human approval -> executes MCP remediation & completes
         resume_resp = client.post(
             "/api/v1/incidents/thr-e2e-1/resume",
-            json={"decision": "approved", "approver_note": "LGTM, rollback now"},
+            json={
+                "approval_id": dict(events)["approval_required"]["approval_id"],
+                "decision": "approved",
+                "approver_note": "LGTM, rollback now",
+            },
         )
         assert resume_resp.status_code == 200
         resume_events = _parse_sse_events(resume_resp.text)
@@ -277,7 +281,7 @@ def test_hitl_rejection_skips_remediation(monkeypatch):
     app.dependency_overrides[get_incident_graph_dep] = lambda: graph
 
     with TestClient(app) as client:
-        client.post(
+        triage_resp = client.post(
             "/api/v1/incidents/triage",
             json={
                 "thread_id": "thr-reject-1",
@@ -289,9 +293,14 @@ def test_hitl_rejection_skips_remediation(monkeypatch):
                 },
             },
         )
+        proposal = dict(_parse_sse_events(triage_resp.text))["approval_required"]
         resume_resp = client.post(
             "/api/v1/incidents/thr-reject-1/resume",
-            json={"decision": "rejected", "approver_note": "Investigating manually"},
+            json={
+                "approval_id": proposal["approval_id"],
+                "decision": "rejected",
+                "approver_note": "Investigating manually",
+            },
         )
         assert resume_resp.status_code == 200
         events = dict(_parse_sse_events(resume_resp.text))

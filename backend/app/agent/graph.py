@@ -314,6 +314,7 @@ def build_incident_graph(
             {
                 "type": "approval_required",
                 "thread_id": state["thread_id"],
+                "approval_id": state["approval_id"],
                 "trace_url": state.get("trace_url"),
                 "metrics": state.get("metrics"),
                 "diagnosis": state.get("diagnosis"),

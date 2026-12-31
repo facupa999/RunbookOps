@@ -12,14 +12,14 @@ This is a portfolio project. The services, deploys and logs it works on are rows
 
 ## Verified, simulated, pending
 
-Everything marked as verified was run on 2026-12-30 on one laptop (Ryzen 7 5825U, integrated graphics, Windows 11, Docker Desktop).
+Everything marked as verified was run on 2026-12-30 and 2026-12-31 on one laptop (Ryzen 7 5825U, integrated graphics, Windows 11, Docker Desktop).
 
 ### Verified
 
 | What | Evidence |
 | :--- | :--- |
-| Alert → diagnosis → approval → remediation → audit log, across the API, the MCP server and PostgreSQL | [`tests/integration/`](tests/integration), and once in the UI with a local LLM ([screenshots](docs/screenshots)) |
-| An approval covers one exact action, works once, and survives an API restart | [`test_incident_flow.py`](tests/integration/test_incident_flow.py) |
+| Alert → diagnosis → approval → remediation → audit log, across the API, the MCP server and PostgreSQL | [`tests/integration/`](tests/integration), and one run in the UI with a local LLM ([screenshots](docs/screenshots)) |
+| An approval covers only the exact action that the operator was shown, works once, and survives an API restart | [`test_incident_flow.py`](tests/integration/test_incident_flow.py) |
 | Neither service starts without an approval secret, or with the public one outside `local`/`test` | [`test_approval_secret.py`](tests/test_approval_secret.py) |
 | Retrieval quality with real embeddings and PostgreSQL | [Retrieval](#retrieval-60-queries) |
 | What the agent proposes and when it stops, with a real LLM | [Agent](#agent-20-alerts) |
@@ -32,14 +32,15 @@ Everything marked as verified was run on 2026-12-30 on one laptop (Ryzen 7 5825U
 
 ### Pending
 
-- **There is no authentication.** Anyone who can reach the API can approve a proposal, and CORS is open. The read-only MCP tools are open too. The approval token stops callers that skip the API; it does not identify who approved.
+- **There is no authentication.** Anyone who can reach the API can approve a proposal, and CORS is open. The read-only MCP tools are open too. With a private secret, the approval token stops callers that skip the API; it does not identify who approved.
+- **The local setup is for a network you trust.** Docker Compose publishes its ports on every network interface, and the default passwords and approval secret are public.
 - **Hybrid search does not improve on vector search yet.** The reason is [below](#retrieval-60-queries).
 - **The agent does not choose its tools.** The graph always calls the same three read-only tools. The LLM only writes the diagnosis and the proposal.
 - **The gate trusts the risk level that the LLM writes.** A change labelled `low` would skip the gate. It would not be executed, but the report would call the incident read-only. It did not happen in the 20 alerts.
 - **The audit log is an ordinary table.** It records executed remediations. Rejections stay in the LangGraph checkpoint.
 - **Not run yet:** the Gemini, OpenAI and Anthropic providers, the workflow on GitHub's own runners (its steps pass in a clean Linux container), the Render blueprint (it does not apply migrations or load data), and connecting Cursor or Claude Desktop to the MCP server.
 - **The LLM faithfulness judge** in `evals/metrics.py` has only run against a stub.
-- **The UI has no automated tests.** Its flow was checked once, from the alert to the final report.
+- **The UI has no automated tests.** Its flow, from the alert to the final report, was only checked by running it.
 
 ---
 
@@ -86,9 +87,10 @@ Live run of [`evals/run_agentic.py`](evals/run_agentic.py) on 2026-12-30: `prism
 ## How an approval works
 
 1. The graph stops at LangGraph's `interrupt()`. Its state is saved in PostgreSQL, so the decision can arrive after a restart.
-2. When the operator approves, the API signs a token with HMAC-SHA256. The signature covers the approval id, the thread, the service, the action and the exact parameters, and it expires in 10 minutes.
-3. The MCP server checks the signature by itself. Changing the target version, for example, invalidates the token.
-4. It then marks the approval as used, applies the change and writes the audit log in one transaction. A second attempt with the same token is refused, even if both arrive at once.
+2. The decision carries the id of the proposal on screen. If the incident was triaged again and a newer proposal is waiting, the API refuses it.
+3. When the operator approves, the API signs a token with HMAC-SHA256. The signature covers the approval id, the thread, the service, the action and the exact parameters, and it expires in 10 minutes.
+4. The MCP server checks the signature by itself. Changing the target version, for example, invalidates the token.
+5. It then marks the approval as used, applies the change and writes the audit log in one transaction. A second attempt with the same token is refused, even if both arrive at once.
 
 The row that the run in the [screenshots](docs/screenshots) left in `remediation_audit_log` (some columns):
 

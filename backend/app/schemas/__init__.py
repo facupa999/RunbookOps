@@ -43,6 +43,7 @@ class RemediationProposal(BaseModel):
 
 
 class HumanDecision(BaseModel):
+    approval_id: str = Field(..., description="Id of the proposal that the operator was shown.")
     decision: Literal["approved", "edited", "rejected"]
     edited_parameters: dict[str, Any] | None = None
     approver_note: str | None = None

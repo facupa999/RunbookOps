@@ -26,6 +26,7 @@ export default function App() {
   const [selected, setSelected] = useState<IncidentScenario>(PRELOADED_SCENARIOS[0]);
   const [status, setStatus] = useState<RunStatus>("idle");
   const [threadId, setThreadId] = useState<string | null>(null);
+  const [approvalId, setApprovalId] = useState<string | null>(null);
   const [timeline, setTimeline] = useState<TimelineEntry[]>([]);
   const [diagnosis, setDiagnosis] = useState<DiagnosisOutput | null>(null);
   const [proposal, setProposal] = useState<RemediationProposal | null>(null);
@@ -105,6 +106,7 @@ export default function App() {
           if (payload.metrics) setMetrics(payload.metrics);
           if (payload.diagnosis) setDiagnosis(payload.diagnosis);
           if (payload.proposed_action) setProposal(payload.proposed_action);
+          setApprovalId(payload.approval_id);
           setStatus("awaiting_approval");
           pushTimeline(
             "human_approval_gate",
@@ -134,6 +136,7 @@ export default function App() {
     setTraceUrl(null);
     setMetrics({});
     setThreadId(null);
+    setApprovalId(null);
 
     try {
       await consumeSSE(`${API_BASE}/api/v1/incidents/triage`, {
@@ -149,6 +152,7 @@ export default function App() {
     if (!threadId) return;
     try {
       await consumeSSE(`${API_BASE}/api/v1/incidents/${threadId}/resume`, {
+        approval_id: approvalId,
         decision,
         approver_note: approverNote,
       });
